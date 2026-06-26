@@ -1,10 +1,14 @@
 import { createInterface } from 'node:readline/promises';
 import { stdin as input, stdout as output } from 'node:process';
+import { setTimeout } from 'timers/promises';
 
  let rl = createInterface({input, output});
- let board = [" ", " ", " ", " ", " ", " ", " ", " ", " "];
+ let board = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
 const playerX = "X";
 const playerO = "O";
+
+const RED = "\x1b[31m";
+const RESET = "\x1b[0m";
 
 let gameOver = false;
 
@@ -18,8 +22,6 @@ function displayGame() {
     console.log(` ╰───┴───┴───╯\n`);
 }
 
-
-displayGame();
 const winConditions = [
   [0, 1, 2],
   [3, 4, 5],
@@ -34,24 +36,63 @@ const winConditions = [
 async function userMove(){
     let validMove = false;
     while (!validMove) {
-    let move = await rl.question("Choose a board space! (1-9): " );
-    move = Number(move);
-    if (move < 0 || move > 8) {
+    let move = await rl.question("Choose a board space! (0-8): " );
+    move = Number(move) - 1;
+    if (move < 0 || move > 8 || isNaN(move)) {
         console.log("Not a valid board spot! Try again!");
-    } else if (board[move] != " ") {
+    } else if (board[move] == playerX || board[move] == playerO) {
         console.log("That spot if occupied. Try somewhere else!");
     } else {
-        board[move] = playerX;
+        board[move] = `${RED}${playerX}${RESET}`;
         validMove = true;
     }
   }
 }
 
-function checkWin() {
-    
-
+function checkWin(player) {
+    for (let conditions of winConditions) {
+        let [a,b,c] = conditions;
+        if (board[a] == playerX && board[b] == playerX && board[c] == playerX) {
+            return true;
+        }
+    }
+    return false;
 }
 
-while(!gameOver) {
-
+    function cpuMove() {
+    let openSpace = [];
+    for (let spaces in board) {
+        if (board[spaces] != playerX && board[spaces] != playerO) {
+            openSpace.push(spaces);
+        }
+    }
+    let index = Math.floor(Math.random() * openSpace.length);
+    let move = openSpace[index];
+    console.log("CPUs Turn....");
+    board[move] = `${RED}${playerO}${RESET}`;
 }
+
+async function main() {
+  displayGame();
+
+  while (!gameOver) {
+    await userMove();
+    console.clear();
+    displayGame();
+
+    if (checkWin(playerX)) {
+      console.log("Player X wins!");
+      gameOver = true;
+    }
+        cpuMove();
+        displayGame();
+        if (checkWin(playerO)) {
+            console.log("Player 0 wins!");
+            gameOver = true;    
+        } 
+  }
+
+  rl.close();
+}
+
+main();
